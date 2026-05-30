@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="description" content="Gerador profissional de scripts SQL com suporte a INSERT múltiplo, UPDATE, SELECT com JOIN e DELETE">
+    <meta name="author" content="SQL Generator">
+    <title>SQL Generator Pro - Gerador de Scripts SQL</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💾</text></svg>">
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Gerador de Scripts SQL Pro</h1>
+        <p class="subtitle">Gere INSERT (múltiplas linhas), UPDATE, SELECT com JOIN e DELETE de forma profissional</p>
+
+        <!-- Abas de navegação -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="insert">📝 INSERT Múltiplo</button>
+            <button class="tab-btn" data-tab="update">✏️ UPDATE</button>
+            <button class="tab-btn" data-tab="select">🔍 SELECT com JOIN</button>
+            <button class="tab-btn" data-tab="delete">🗑️ DELETE</button>
+        </div>
+
+        <!-- ============================================ -->
+        <!-- ABA INSERT - MÚLTIPLAS LINHAS -->
+        <!-- ============================================ -->
+        <div id="insert" class="tab-content active">
+            <h2>📝 Gerar INSERT - Múltiplas Linhas</h2>
+            <div class="info">
+                ⚠️ <strong>Como funciona:</strong> As colunas serão usadas para gerar um único INSERT com várias linhas.<br>
+                ✅ Todas as colunas devem ter o <strong>mesmo número de valores</strong>.<br>
+                💡 O resultado será um comando INSERT com múltiplos VALUES em uma única execução.
+            </div>
+
+            <form id="insertForm">
+                <div class="form-group">
+                    <label class="required">Domínio/Schema:</label>
+                    <input type="text" id="insertSchema" placeholder="Ex: public, dbo, vendas, rh"
+                           data-tooltip="Opcional - Deixe vazio se não usar schema">
+                </div>
+
+                <div class="form-group">
+                    <label class="required">Nome da Tabela:</label>
+                    <input type="text" id="insertTable" placeholder="Ex: usuarios, produtos, pedidos" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Colunas e Valores (múltiplas linhas):</label>
+                    <div id="insertColumnsContainer">
+                        <!-- As colunas serão adicionadas dinamicamente aqui -->
+                    </div>
+                    <button type="button" class="btn-add" onclick="addColumnCard()">
+                        ➕ Adicionar Coluna
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label>📊 Pré-visualização da estrutura:</label>
+                    <div id="previewInfo" class="preview">
+                        Nenhuma coluna adicionada. Adicione pelo menos uma coluna.
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-generate">
+                    🚀 Gerar INSERT (Múltiplas Linhas)
+                </button>
+            </form>
+            <div id="insertResult" class="result"></div>
+        </div>
+
+        <!-- ============================================ -->
+        <!-- ABA UPDATE -->
+        <!-- ============================================ -->
+        <div id="update" class="tab-content">
+            <h2>✏️ Gerar UPDATE</h2>
+            <div class="info">
+                ⚠️ <strong>Atenção:</strong> O UPDATE sempre exigirá uma condição WHERE por segurança.<br>
+                💡 As colunas que você adicionar serão as colunas atualizadas.
+            </div>
+
+            <form id="updateForm">
+                <div class="form-group">
+                    <label>Domínio/Schema:</label>
+                    <input type="text" id="updateSchema" placeholder="Ex: public, dbo, vendas">
+                </div>
+
+                <div class="form-group">
+                    <label class="required">Nome da Tabela:</label>
+                    <input type="text" id="updateTable" placeholder="Ex: usuarios, produtos" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Colunas para Atualizar (SET):</label>
+                    <div id="updateColumnsContainer">
+                        <div class="column-row">
+                            <input type="text" class="col-name" placeholder="Nome da coluna" required>
+                            <input type="text" class="col-value" placeholder="Novo valor" required>
+                            <button type="button" class="btn-remove" onclick="removeUpdateColumn(this)">❌</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-add" onclick="addUpdateColumn()">
+                        ➕ Adicionar Coluna para Atualizar
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label class="required">Condições WHERE (obrigatório):</label>
+                    <div id="updateWhereContainer">
+                        <div class="column-row">
+                            <input type="text" class="col-name" placeholder="Nome da coluna (ex: id)" required>
+                            <input type="text" class="col-value" placeholder="Valor para filtrar" required>
+                            <button type="button" class="btn-remove" onclick="removeWhereCondition(this)">❌</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-add" onclick="addWhereCondition('updateWhereContainer')">
+                        ➕ Adicionar Condição WHERE
+                    </button>
+                </div>
+
+                <button type="submit" class="btn-generate">
+                    ✏️ Gerar UPDATE
+                </button>
+            </form>
+            <div id="updateResult" class="result"></div>
+        </div>
+
+        <!-- ============================================ -->
+        <!-- ABA SELECT COM JOIN -->
+        <!-- ============================================ -->
+        <div id="select" class="tab-content">
+            <h2>🔍 Gerar SELECT com JOIN</h2>
+            <div class="info">
+                💡 <strong>Dica:</strong> Você pode adicionar múltiplos JOINs e condições WHERE.<br>
+                🔗 Suporta INNER, LEFT, RIGHT e FULL JOIN.
+            </div>
+
+            <form id="selectForm">
+                <div class="form-group">
+                    <label>Domínio/Schema da Tabela Principal:</label>
+                    <input type="text" id="selectSchema" placeholder="Ex: public, dbo, vendas">
+                </div>
+
+                <div class="form-group">
+                    <label class="required">Nome da Tabela Principal:</label>
+                    <input type="text" id="selectTable" placeholder="Ex: pedidos, clientes" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Colunas para Selecionar (separadas por vírgula):</label>
+                    <input type="text" id="selectColumns" placeholder="Ex: id, nome, email (ou * para todas)">
+                    <small>Deixe em branco ou coloque * para selecionar todas as colunas</small>
+                </div>
+
+                <div class="form-group">
+                    <label>🔗 JOINs:</label>
+                    <div id="joinsContainer"></div>
+                    <button type="button" class="btn-add" onclick="addJoin()">
+                        ➕ Adicionar JOIN
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label>Filtros WHERE (opcional):</label>
+                    <div id="selectWhereContainer"></div>
+                    <button type="button" class="btn-add" onclick="addWhereCondition('selectWhereContainer')">
+                        ➕ Adicionar Condição WHERE
+                    </button>
+                </div>
+
+                <button type="submit" class="btn-generate">
+                    🔍 Gerar SELECT
+                </button>
+            </form>
+            <div id="selectResult" class="result"></div>
+        </div>
+
+        <!-- ============================================ -->
+        <!-- ABA DELETE -->
+        <!-- ============================================ -->
+        <div id="delete" class="tab-content">
+            <h2>🗑️ Gerar DELETE</h2>
+            <div class="warning">
+                ⚠️ <strong>ATENÇÃO:</strong> DELETE sem condição WHERE NÃO será gerado por segurança!
+            </div>
+
+            <form id="deleteForm">
+                <div class="form-group">
+                    <label>Domínio/Schema:</label>
+                    <input type="text" id="deleteSchema" placeholder="Ex: public, dbo, vendas">
+                </div>
+
+                <div class="form-group">
+                    <label class="required">Nome da Tabela:</label>
+                    <input type="text" id="deleteTable" placeholder="Ex: usuarios_temp, logs_antigos" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="required">Condições WHERE (obrigatório por segurança):</label>
+                    <div id="deleteWhereContainer">
+                        <div class="column-row">
+                            <input type="text" class="col-name" placeholder="Nome da coluna (ex: id)" required>
+                            <input type="text" class="col-value" placeholder="Valor para filtrar" required>
+                            <button type="button" class="btn-remove" onclick="removeWhereCondition(this)">❌</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-add" onclick="addWhereCondition('deleteWhereContainer')">
+                        ➕ Adicionar Condição WHERE
+                    </button>
+                </div>
+
+                <button type="submit" class="btn-generate">
+                    🗑️ Gerar DELETE
+                </button>
+            </form>
+            <div id="deleteResult" class="result"></div>
+        </div>
+
+        <div class="footer">
+            <p>💾 SQL Generator Pro v2.0 | Gerador profissional de scripts SQL | Desenvolvido com Flask e Python</p>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // VARIÁVEIS GLOBAIS
+        // ============================================
+        let columnCounter = 0;
+
+        // ============================================
+        // FUNÇÕES PARA INSERT (MÚLTIPLAS LINHAS)
+        // ============================================
+
+        function addColumnCard() {
+            const container = document.getElementById('insertColumnsContainer');
+            const columnId = `col_${Date.now()}_${columnCounter++}`;
+
+            const columnCard = document.createElement('div');
+            columnCard.className = 'column-card';
+            columnCard.setAttribute('data-column-id', columnId);
+
+            columnCard.innerHTML = `
+                <div class="column-header">
+                    <input type="text" class="col-name" placeholder="Nome da coluna (ex: nome, email)" required>
+                    <button type="button" class="btn-remove-column" onclick="removeColumnCard(this)">🗑️ Remover Coluna</button>
+                </div>
+                <div class="values-container">
+                    <div class="value-row">
+                        <input type="text" class="col-value" placeholder="Valor linha 1" required>
+                        <button type="button" class="btn-remove-value" onclick="removeValueRow(this)">❌</button>
+                    </div>
+                    <div class="value-row">
+                        <input type="text" class="col-value" placeholder="Valor linha 2" required>
+                        <button type="button" class="btn-remove-value" onclick="removeValueRow(this)">❌</button>
+                    </div>
+                </div>
+                <button type="button" class="btn-add-value" onclick="addValueRow(this)">➕ Adicionar Valor</button>
+            `;
+
+            container.appendChild(columnCard);
+            updatePreview();
+        }
+
+        function removeColumnCard(button) {
+            if (confirm('Remover esta coluna e todos os seus valores?')) {
+                button.closest('.column-card').remove();
+                updatePreview();
+            }
+        }
+
+        function addValueRow(button) {
+            const valuesContainer = button.previousElementSibling;
+            const rowNumber = valuesContainer.children.length + 1;
+
+            const valueRow = document.createElement('div');
+            valueRow.className = 'value-row';
+            valueRow.innerHTML = `
+                <input type="text" class="col-value" placeholder="Valor linha ${rowNumber}" required>
+                <button type="button" class="btn-remove-value" onclick="removeValueRow(this)">❌</button>
+            `;
+
+            valuesContainer.appendChild(valueRow);
+            updatePreview();
+        }
+
+        function removeValueRow(button) {
+            const valueRow = button.closest('.value-row');
+            const valuesContainer = valueRow.parentElement;
+
+            if (valuesContainer.children.length > 1) {
+                valueRow.remove();
+                updatePreview();
+            } else {
+                alert('Cada coluna deve ter pelo menos um valor!');
+            }
+        }
+
+        function updatePreview() {
+            const columns = document.querySelectorAll('#insertColumnsContainer .column-card');
+            const previewDiv = document.getElementById('previewInfo');
+
+            if (columns.length === 0) {
+                previewDiv.innerHTML = '❌ Nenhuma coluna adicionada. Adicione pelo menos uma coluna.';
+                previewDiv.style.background = '#fee';
+                return;
+            }
+
+            let maxRows = 0;
+            const columnInfo = [];
+            let hasError = false;
+
+            columns.forEach((column, idx) => {
+                const colName = column.querySelector('.col-name').value || `coluna_${idx + 1}`;
+                const valueRows = column.querySelectorAll('.value-row');
+                const rowCount = valueRows.length;
+
+                columnInfo.push(`<strong>${colName}</strong> (${rowCount} valor${rowCount !== 1 ? 'es' : ''})`);
+                if (rowCount > maxRows) maxRows = rowCount;
+            });
+
+            // Verifica consistência
+            let inconsistent = false;
+            columns.forEach(column => {
+                const valueRows = column.querySelectorAll('.value-row');
+                if (valueRows.length !== maxRows && valueRows.length > 0) {
+                    inconsistent = true;
+                    hasError = true;
+                }
+            });
+
+            if (maxRows === 0) {
+                previewDiv.innerHTML = '❌ Nenhum valor definido. Adicione valores para cada coluna.';
+                previewDiv.style.background = '#fee';
+                return;
+            }
+
+            previewDiv.style.background = inconsistent ? '#fef3c7' : '#f0fdf4';
+            previewDiv.innerHTML = `
+                <div style="display: grid; gap: 8px;">
+                    <div>📊 <strong>Colunas:</strong> ${columnInfo.join(' | ')}</div>
+                    <div>📝 <strong>Total de linhas a inserir:</strong> ${maxRows}</div>
+                    ${inconsistent ? '<div style="color: #dc2626;">⚠️ <strong>INCONSISTÊNCIA:</strong> As colunas têm números diferentes de valores! Todas as colunas devem ter exatamente a mesma quantidade.</div>' : '<div style="color: #10b981;">✅ <strong>Válido:</strong> Todas as colunas têm o mesmo número de valores</div>'}
+                </div>
+            `;
+        }
+
+        // ============================================
+        // FUNÇÕES PARA UPDATE
+        // ============================================
+
+        function addUpdateColumn() {
+            const container = document.getElementById('updateColumnsContainer');
+            const div = document.createElement('div');
+            div.className = 'column-row';
+            div.innerHTML = `
+                <input type="text" class="col-name" placeholder="Nome da coluna" required>
+                <input type="text" class="col-value" placeholder="Novo valor" required>
+                <button type="button" class="btn-remove" onclick="removeUpdateColumn(this)">❌</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeUpdateColumn(button) {
+            button.parentElement.remove();
+        }
+
+        function addWhereCondition(containerId) {
+            const container = document.getElementById(containerId);
+            const div = document.createElement('div');
+            div.className = 'column-row';
+            div.innerHTML = `
+                <input type="text" class="col-name" placeholder="Nome da coluna (ex: id)" required>
+                <input type="text" class="col-value" placeholder="Valor para filtrar" required>
+                <button type="button" class="btn-remove" onclick="removeWhereCondition(this)">❌</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeWhereCondition(button) {
+            if (document.querySelectorAll(`#${button.closest('.column-row').parentElement.id} .column-row`).length > 1) {
+                button.parentElement.remove();
+            } else {
+                alert('É necessário pelo menos uma condição WHERE por segurança!');
+            }
+        }
+
+        // ============================================
+        // FUNÇÕES PARA SELECT COM JOIN
+        // ============================================
+
+        function addJoin() {
+            const container = document.getElementById('joinsContainer');
+            const div = document.createElement('div');
+            div.className = 'join-row';
+            div.innerHTML = `
+                <div class="join-group">
+                    <input type="text" placeholder="Schema JOIN (opcional)" class="join-schema">
+                    <input type="text" placeholder="Tabela JOIN" class="join-table" required>
+                    <input type="text" placeholder="Coluna principal" class="join-main-col" required>
+                    <input type="text" placeholder="Coluna JOIN" class="join-join-col" required>
+                    <select class="join-type">
+                        <option value="INNER">INNER JOIN</option>
+                        <option value="LEFT">LEFT JOIN</option>
+                        <option value="RIGHT">RIGHT JOIN</option>
+                        <option value="FULL">FULL OUTER JOIN</option>
+                    </select>
+                    <button type="button" class="btn-remove" onclick="removeJoin(this)">❌</button>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeJoin(button) {
+            button.closest('.join-row').remove();
+        }
+
+        // ============================================
+        // EVENTOS DE FORMULÁRIO
+        // ============================================
+
+        // Evento para INSERT
+        document.getElementById('insertForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const schema = document.getElementById('insertSchema').value;
+            const table = document.getElementById('insertTable').value;
+
+            if (!table) {
+                alert('O nome da tabela é obrigatório!');
+                return;
+            }
+
+            const columns = [];
+            const columnCards = document.querySelectorAll('#insertColumnsContainer .column-card');
+
+            if (columnCards.length === 0) {
+                alert('Adicione pelo menos uma coluna!');
+                return;
+            }
+
+            // Coleta os dados
+            for (const columnCard of columnCards) {
+                const colName = columnCard.querySelector('.col-name').value;
+                if (!colName) {
+                    alert('Todas as colunas precisam ter um nome!');
+                    return;
+                }
+
+                const values = [];
+                const valueInputs = columnCard.querySelectorAll('.col-value');
+
+                for (const input of valueInputs) {
+                    if (!input.value && input.value !== '0') {
+                        alert(`A coluna "${colName}" tem valores vazios! Preencha todos os valores.`);
+                        return;
+                    }
+                    values.push(input.value);
+                }
+
+                if (values.length === 0) {
+                    alert(`A coluna "${colName}" não tem nenhum valor!`);
+                    return;
+                }
+
+                columns.push({ name: colName, values: values });
+            }
+
+            // Verifica consistência
+            const rowCounts = columns.map(col => col.values.length);
+            const firstRowCount = rowCounts[0];
+            const allSame = rowCounts.every(count => count === firstRowCount);
+
+            if (!allSame) {
+                alert('ERRO: Todas as colunas devem ter o mesmo número de valores!\n\n' +
+                      columns.map(col => `${col.name}: ${col.values.length} valores`).join('\n'));
+                return;
+            }
+
+            // Mostra loading
+            const submitBtn = e.target.querySelector('.btn-generate');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="loading"></span> Gerando...';
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/generate/insert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ schema, table, columns })
+                });
+
+                const result = await response.json();
+                const resultDiv = document.getElementById('insertResult');
+
+                if (result.success) {
+                    resultDiv.innerHTML = `<pre class="success">${result.sql}</pre>
+                        <button class="btn-copy" onclick="copySQL(this)">📋 Copiar SQL</button>`;
+                } else {
+                    resultDiv.innerHTML = `<pre class="error">${result.errors.join('\n')}</pre>`;
+                }
+            } catch (error) {
+                document.getElementById('insertResult').innerHTML = `<pre class="error">Erro: ${error.message}</pre>`;
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Evento para UPDATE
+        document.getElementById('updateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const schema = document.getElementById('updateSchema').value;
+            const table = document.getElementById('updateTable').value;
+            const columns = [];
+            const whereColumns = [];
+
+            // Coleta colunas para SET
+            document.querySelectorAll('#updateColumnsContainer .column-row').forEach(row => {
+                const name = row.querySelector('.col-name').value;
+                const value = row.querySelector('.col-value').value;
+                if (name && value) {
+                    columns.push({ name, values: [value] });
+                }
+            });
+
+            // Coleta condições WHERE
+            document.querySelectorAll('#updateWhereContainer .column-row').forEach(row => {
+                const name = row.querySelector('.col-name').value;
+                const value = row.querySelector('.col-value').value;
+                if (name && value) {
+                    whereColumns.push(name);
+                    columns.push({ name, values: [value] });
+                }
+            });
+
+            if (columns.length === 0) {
+                alert('Adicione pelo menos uma coluna para atualizar!');
+                return;
+            }
+
+            if (whereColumns.length === 0) {
+                alert('Adicione pelo menos uma condição WHERE por segurança!');
+                return;
+            }
+
+            const submitBtn = e.target.querySelector('.btn-generate');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="loading"></span> Gerando...';
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/generate/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ schema, table, columns, where_columns: whereColumns })
+                });
+
+                const result = await response.json();
+                const resultDiv = document.getElementById('updateResult');
+
+                if (result.success) {
+                    resultDiv.innerHTML = `<pre class="success">${result.sql}</pre>
+                        <button class="btn-copy" onclick="copySQL(this)">📋 Copiar SQL</button>`;
+                } else {
+                    resultDiv.innerHTML = `<pre class="error">${result.errors.join('\n')}</pre>`;
+                }
+            } catch (error) {
+                document.getElementById('updateResult').innerHTML = `<pre class="error">Erro: ${error.message}</pre>`;
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Evento para SELECT
+        document.getElementById('selectForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const schema = document.getElementById('selectSchema').value;
+            const table = document.getElementById('selectTable').value;
+            let selectColumns = document.getElementById('selectColumns').value;
+
+            if (!table) {
+                alert('O nome da tabela principal é obrigatório!');
+                return;
+            }
+
+            // Processa colunas para SELECT
+            if (!selectColumns || selectColumns.trim() === '') {
+                selectColumns = '*';
+            }
+            const selectColumnsArray = selectColumns.split(',').map(c => c.trim());
+
+            // Processa JOINs
+            const joins = [];
+            document.querySelectorAll('#joinsContainer .join-row').forEach(row => {
+                const joinSchema = row.querySelector('.join-schema').value;
+                const joinTable = row.querySelector('.join-table').value;
+                const mainColumn = row.querySelector('.join-main-col').value;
+                const joinColumn = row.querySelector('.join-join-col').value;
+                const joinType = row.querySelector('.join-type').value;
+
+                if (joinTable && mainColumn && joinColumn) {
+                    joins.push({
+                        schema: joinSchema,
+                        table: joinTable,
+                        main_column: mainColumn,
+                        join_column: joinColumn,
+                        join_type: joinType
+                    });
+                }
+            });
+
+            // Processa condições WHERE
+            const whereColumns = [];
+            document.querySelectorAll('#selectWhereContainer .column-row').forEach(row => {
+                const name = row.querySelector('.col-name').value;
+                if (name) {
+                    whereColumns.push(name);
+                }
+            });
+
+            const submitBtn = e.target.querySelector('.btn-generate');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="loading"></span> Gerando...';
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/generate/select', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        schema,
+                        table,
+                        select_columns: selectColumnsArray,
+                        columns: [],
+                        where_columns: whereColumns,
+                        joins
+                    })
+                });
+
+                const result = await response.json();
+                const resultDiv = document.getElementById('selectResult');
+
+                if (result.success) {
+                    resultDiv.innerHTML = `<pre class="success">${result.sql}</pre>
+                        <button class="btn-copy" onclick="copySQL(this)">📋 Copiar SQL</button>`;
+                } else {
+                    resultDiv.innerHTML = `<pre class="error">${result.errors.join('\n')}</pre>`;
+                }
+            } catch (error) {
+                document.getElementById('selectResult').innerHTML = `<pre class="error">Erro: ${error.message}</pre>`;
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Evento para DELETE
+        document.getElementById('deleteForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const schema = document.getElementById('deleteSchema').value;
+            const table = document.getElementById('deleteTable').value;
+            const columns = [];
+            const whereColumns = [];
+
+            if (!table) {
+                alert('O nome da tabela é obrigatório!');
+                return;
+            }
+
+            // Coleta condições WHERE
+            document.querySelectorAll('#deleteWhereContainer .column-row').forEach(row => {
+                const name = row.querySelector('.col-name').value;
+                const value = row.querySelector('.col-value').value;
+                if (name && value) {
+                    whereColumns.push(name);
+                    columns.push({ name, values: [value] });
+                }
+            });
+
+            if (whereColumns.length === 0) {
+                alert('DELETE sem condição WHERE não é permitido por segurança!');
+                return;
+            }
+
+            const submitBtn = e.target.querySelector('.btn-generate');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="loading"></span> Gerando...';
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/generate/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ schema, table, columns, where_columns: whereColumns })
+                });
+
+                const result = await response.json();
+                const resultDiv = document.getElementById('deleteResult');
+
+                if (result.success) {
+                    resultDiv.innerHTML = `<pre class="success">${result.sql}</pre>
+                        <button class="btn-copy" onclick="copySQL(this)">📋 Copiar SQL</button>`;
+                } else {
+                    resultDiv.innerHTML = `<pre class="error">${result.errors.join('\n')}</pre>`;
+                }
+            } catch (error) {
+                document.getElementById('deleteResult').innerHTML = `<pre class="error">Erro: ${error.message}</pre>`;
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // ============================================
+        // FUNÇÕES AUXILIARES
+        // ============================================
+
+        function copySQL(button) {
+            const pre = button.previousElementSibling;
+            const sql = pre.textContent;
+
+            navigator.clipboard.writeText(sql).then(() => {
+                const originalText = button.innerHTML;
+                button.innerHTML = '✅ Copiado!';
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                }, 2000);
+            });
+        }
+
+        // Sistema de abas
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabId = btn.getAttribute('data-tab');
+
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+
+                btn.classList.add('active');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+
+        // Inicialização
+        setTimeout(() => {
+            if (document.querySelectorAll('#insertColumnsContainer .column-card').length === 0) {
+                addColumnCard();
+            }
+        }, 100);
+
+        // Atualizar preview quando inputs mudarem
+        document.addEventListener('input', function(e) {
+            if (e.target.classList.contains('col-name') || e.target.classList.contains('col-value')) {
+                updatePreview();
+            }
+        });
+    </script>
+</body>
+</html>
